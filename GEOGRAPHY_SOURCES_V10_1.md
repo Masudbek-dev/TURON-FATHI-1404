@@ -1,0 +1,19 @@
+# Historical Geography & Visual References — Turon Fathi: 1404 (V10.1)
+
+All external visual references used to guide V10.1 map reconstruction, Central Asian relief features, and medieval military art direction come **exclusively from Wikimedia Commons** (Wikipedia's media repository). No Google Images, Pinterest, stock agencies, or AI image databases are used.
+
+## Verified Wikimedia Commons References
+
+| ID | Description | Reference URL | Source Page | Historical Scope & Rule |
+|---|---|---|---|---|
+| **A** | Timurid Empire around 1400 | https://commons.wikimedia.org/wiki/Special:Redirect/file/TimuridEmpire1400.png | https://commons.wikimedia.org/wiki/File:TimuridEmpire1400.png | Starting geography reference (~1400). Used to calibrate core heartland, frontier borders, and Transoxiana/Khorasan/Persia structure — **not** maximum later extent. |
+| **B** | Timurid Empire territorial map | https://commons.wikimedia.org/wiki/Special:Redirect/file/TimuridEmpire.jpg | https://commons.wikimedia.org/wiki/File:TimuridEmpire.jpg | Broad regional context reference. **Not** copied as starting 1404 borders or pixel-for-pixel. |
+| **C** | Central Asian topographic map | https://commons.wikimedia.org/wiki/Special:Redirect/file/Zentralasien_topo.png | https://commons.wikimedia.org/wiki/File:Zentralasien_topo.png | Topographic relief reference for **Amu Darya**, **Syr Darya**, **Aral Sea**, **Kyzylkum**, **Karakum**, **Pamir**, **Tian Shan**, and **Hindu Kush**. |
+| **D** | Central Asian geographical relief map | https://commons.wikimedia.org/wiki/Special:Redirect/file/Central_Asia_Geographical_Map_HUN.svg | https://commons.wikimedia.org/wiki/File:Central_Asia_Geographical_Map_HUN.svg | River basin and mountain ridge alignment guide for irregular, natural administrative boundaries (no Voronoi triangles). |
+| **E** | Timur leading troops at the 1401 Siege of Baghdad (1424–28 manuscript, pub. 1435–36) | https://commons.wikimedia.org/wiki/Special:Redirect/file/Timur_leading_his_troops_at_the_1401_Siege_of_Baghdad._Near-contemporary_manuscript_commissioned_by_his_grandson_Ibrahim_Sultan_in_1424%E2%80%9328._Published_in_1435-36.jpg | https://commons.wikimedia.org/wiki/File:Timur_leading_his_troops_at_the_1401_Siege_of_Baghdad._Near-contemporary_manuscript_commissioned_by_his_grandson_Ibrahim_Sultan_in_1424%E2%80%9328._Published_in_1435-36.jpg | Art direction reference for early Timurid lamellar/mail armor, shields, standards, and siege equipment. |
+| **F** | Timurids fighting Turkomans, 1407 (16th-century *Rawzat al-Safa* manuscript) | https://commons.wikimedia.org/wiki/Special:Redirect/file/Timurids_fighting_Turkomans._Battle_between_the_armies_of_Abu_Bakr_of_Tabriz%2C_son_of_Miranshah%2C_and_Qara_Yusuf_Qaraqoyunlu_%281407%29._A_miniature_painting_from_a_sixteenth_century_manuscript_of_Mirkhvand%27s_Rawzat_al-Safa.jpg | https://commons.wikimedia.org/wiki/File:Timurids_fighting_Turkomans._Battle_between_the_armies_of_Abu_Bakr_of_Tabriz%2C_son_of_Miranshah%2C_and_Qara_Yusuf_Qaraqoyunlu_%281407%29._A_miniature_painting_from_a_sixteenth_century_manuscript_of_Mirkhvand%27s_Rawzat_al-Safa.jpg | Later (1407/16th c.) visual reference for cavalry equipment, horse barding, banners, and combat silhouettes — **not** direct evidence for exact 1404 political borders. |
+
+## Usage & Licensing Policy
+- These external links are cited strictly as **research and art-direction references**; none of the external image binaries are bundled, hotlinked inside the running game UI, or redistributed.
+- Individual Wikimedia Commons file licenses (CC / public domain) must be checked on each source page prior to any future redistribution of derived imagery.
+- The playable map remains an original reconstructed grand strategy geography preserving compatibility with the existing 80-province graph and historical saves.

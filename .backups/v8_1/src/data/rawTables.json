@@ -1,0 +1,1012 @@
+{
+  "CORE": "timurid",
+  "PROTECT_UNTIL": 1408,
+  "START_GOLD": 34,
+  "BLOCK_MEN": 10000,
+  "WIN": 40,
+  "FIXED_NAMES": {
+    "timurid": "Temuriylar imperiyasi",
+    "khanate": "Mo‘g‘ul O‘rda",
+    "ming": "Ming Xitoy",
+    "golden": "Oltin O‘rda",
+    "white": "Oq O‘rda",
+    "chagatai": "Chig‘atoy ulusi",
+    "tibet": "Tibet",
+    "novgorod": "Novgorod",
+    "moldova": "Moldaviya",
+    "ottoman": "Usmonli imperiyasi",
+    "bulgaria": "Bolgariya",
+    "aydin": "Aydin beyligi",
+    "byzantium": "Vizantiya",
+    "wallachia": "Valaxiya",
+    "hungary": "Vengriya qirolligi",
+    "bosnia": "Bosniya",
+    "hre": "Muqaddas Rim imperiyasi",
+    "france": "Fransiya qirolligi",
+    "england": "Angliya qirolligi",
+    "scotland": "Shotlandiya",
+    "brittany": "Bretan",
+    "castile": "Kastiliya toji",
+    "aragon": "Aragon toji",
+    "navarre": "Navarra",
+    "granada": "G‘arnota amirligi",
+    "portugal": "Portugaliya",
+    "sicily": "Sitsiliya qirolligi",
+    "sardinia": "Sardiniya",
+    "corsica": "Korsika",
+    "papal": "Papa davlati",
+    "venice": "Venetsiya respublikasi",
+    "cyprus": "Kipr qirolligi",
+    "teutonic": "Tevton ordeni",
+    "kalmar": "Kalmar ittifoqi",
+    "poland": "Polsha-Litva",
+    "trebizond": "Trapezund imperiyasi",
+    "georgia": "Gruziya qirolligi",
+    "marinid": "Marinidlar Marokashi",
+    "hafsid": "Hafsidlar Ifriqiyasi",
+    "mamluk": "Mamluklar sultonligi",
+    "rasulid": "Rasulidlar Yamani",
+    "hadramaut": "Hadramavt",
+    "muscat": "Maskat",
+    "alwa": "Alva",
+    "ethiopia": "Habashiston",
+    "shoa": "Shoa",
+    "kanem": "Kanem-Bornu",
+    "mali": "Mali imperiyasi",
+    "benin": "Benin qirolligi",
+    "delhi": "Dehli sultonligi",
+    "vijayanagara": "Vijayanagar imperiyasi",
+    "orissa": "Orissa (Gajapati)",
+    "kashmir": "Kashmir",
+    "sinhalese": "Singal qirolligi",
+    "ava": "Ava (Birma)",
+    "ayutthaya": "Ayutiya",
+    "sukhothai": "Sukhotay",
+    "khmer": "Khmer imperiyasi",
+    "champa": "Champa",
+    "daviet": "Dai Viet",
+    "joseon": "Chosun Koreya",
+    "ashikaga": "Ashikaga Yaponiya",
+    "moscow": "Moskva knyazligi",
+    "n2": "Makuriya",
+    "n3": "Arabiston ko‘chmanchilari",
+    "n4": "Sahro qabilalari",
+    "n5": "Suaxili shahar-davlatlari",
+    "n6": "Pandiya davlati",
+    "n7": "Chola qoldiqlari",
+    "n8": "Tog‘li qabilalar",
+    "n10": "Sibir yerlari",
+    "n11": "Aches sultonligi",
+    "n12": "Srivijaya / Malakka",
+    "n13": "Indoneziya qabilalari",
+    "n14": "Yava-Bali shohliklari",
+    "n15": "Sharqiy orollar",
+    "n17": "Saami yerlari",
+    "n18": "Saljuqiy / Anadolu beyliklari",
+    "n19": "Bantu yerlari",
+    "n20": "G‘arbiy Afrika yerlari"
+  },
+  "NEUTRAL_NAMES": {
+    "Tribal lands": "Ko‘chmanchi hududlar",
+    "Siberians": "Sibirliklar",
+    "Ainus": "Ayinlar",
+    "Sámi": "Saamilar",
+    "West African cereal farmers": "G‘arbiy Afrika dehqonlari",
+    "minor Hindu and Buddhist kingdoms": "Kichik hind va buddaviy shohliklar",
+    "Bantu peoples": "Bantu xalqlari",
+    "Guanches": "Guanchlar",
+    "Islamic city-states": "Islom shahar-davlatlari",
+    "Seljuk Caliphate": "Anadolu beyliklari (Saljuq)",
+    "Chola Empire": "Chola imperiyasi",
+    "Pandya state": "Pandiya davlati",
+    "Srivijaya Empire": "Srivijaya imperiyasi",
+    "Aceh": "Aches",
+    "Hokuzan": "Xokuzan",
+    "Makkura": "Makuriya"
+  },
+  "HISTORIC_COLORS": {
+    "timurid": "#2457A6",
+    "khanate": "#8B2E2E",
+    "ming": "#C89B18",
+    "golden": "#2E6F9E",
+    "white": "#D8D2C5",
+    "chagatai": "#9A6A35",
+    "tibet": "#8C4B3D",
+    "novgorod": "#557A46",
+    "moldova": "#4D6D9A",
+    "ottoman": "#B32632",
+    "bulgaria": "#C9A64C",
+    "aydin": "#387A65",
+    "byzantium": "#7A263A",
+    "wallachia": "#7552A0",
+    "hungary": "#A82F46",
+    "bosnia": "#315B9A",
+    "hre": "#C4A12D",
+    "france": "#294C91",
+    "england": "#B83A3A",
+    "scotland": "#315F91",
+    "brittany": "#4C7B71",
+    "castile": "#B98A28",
+    "aragon": "#9E3434",
+    "navarre": "#587B43",
+    "granada": "#2E806D",
+    "portugal": "#3E7D58",
+    "sicily": "#8D4B72",
+    "sardinia": "#477A9B",
+    "corsica": "#8C7653",
+    "papal": "#B8A15B",
+    "venice": "#B52E36",
+    "cyprus": "#4B8B9B",
+    "teutonic": "#2C3442",
+    "kalmar": "#4C79A5",
+    "poland": "#B64D58",
+    "trebizond": "#6B4B88",
+    "georgia": "#8A4438",
+    "marinid": "#477B55",
+    "hafsid": "#B17C2E",
+    "mamluk": "#376B8A",
+    "delhi": "#B54B35",
+    "moscow": "#8E3B3B",
+    "rasulid": "#A66E38",
+    "hadramaut": "#9E7B4F",
+    "muscat": "#4C8380",
+    "alwa": "#7A6242",
+    "ethiopia": "#5A7A38",
+    "shoa": "#6D8C48",
+    "kanem": "#8F6732",
+    "mali": "#B88B2C",
+    "benin": "#7C3E30",
+    "vijayanagara": "#B85B2A",
+    "orissa": "#9E5042",
+    "kashmir": "#4E748C",
+    "sinhalese": "#A84862",
+    "ava": "#7A4868",
+    "ayutthaya": "#94783A",
+    "sukhothai": "#AB8D48",
+    "khmer": "#5C6B42",
+    "champa": "#B06B46",
+    "daviet": "#3D7366",
+    "joseon": "#3C6394",
+    "ashikaga": "#A8424A"
+  },
+  "TERRAIN_TYPES": {
+    "plains": {
+      "name": "Tekislik",
+      "atk": 1,
+      "def": 1,
+      "cav": 1.12,
+      "arch": 1,
+      "supplyCap": 14,
+      "attrition": 0,
+      "food": 1.25,
+      "color": "#9bc272"
+    },
+    "steppe": {
+      "name": "Keng dasht",
+      "atk": 1.05,
+      "def": 0.94,
+      "cav": 1.22,
+      "arch": 1.08,
+      "supplyCap": 11,
+      "attrition": 0.02,
+      "food": 0.95,
+      "color": "#d8c27c"
+    },
+    "highland": {
+      "name": "Tog‘ oldi",
+      "atk": 0.95,
+      "def": 1.16,
+      "cav": 0.88,
+      "arch": 1.06,
+      "supplyCap": 10,
+      "attrition": 0.03,
+      "food": 0.85,
+      "color": "#b5a078"
+    },
+    "mountain": {
+      "name": "Baland tog‘",
+      "atk": 0.84,
+      "def": 1.32,
+      "cav": 0.68,
+      "arch": 1.12,
+      "supplyCap": 7,
+      "attrition": 0.06,
+      "food": 0.65,
+      "color": "#8e847c"
+    },
+    "forest": {
+      "name": "O‘rmonzor",
+      "atk": 0.92,
+      "def": 1.15,
+      "cav": 0.78,
+      "arch": 1.1,
+      "supplyCap": 10,
+      "attrition": 0.02,
+      "food": 1,
+      "color": "#588255"
+    },
+    "desert": {
+      "name": "Cho‘l / Qum",
+      "atk": 0.94,
+      "def": 1.05,
+      "cav": 1.05,
+      "arch": 1,
+      "supplyCap": 6,
+      "attrition": 0.07,
+      "food": 0.55,
+      "color": "#e2bd82"
+    },
+    "river": {
+      "name": "Daryo vodiysi",
+      "atk": 0.96,
+      "def": 1.14,
+      "cav": 0.92,
+      "arch": 1.04,
+      "supplyCap": 16,
+      "attrition": 0,
+      "food": 1.45,
+      "color": "#70b0a8"
+    },
+    "coastal": {
+      "name": "Sohilbo‘yi",
+      "atk": 1,
+      "def": 1.06,
+      "cav": 0.96,
+      "arch": 1.02,
+      "supplyCap": 15,
+      "attrition": 0.01,
+      "food": 1.2,
+      "color": "#64a2bf"
+    }
+  },
+  "REGION_TERRAIN": {
+    "timurid": "steppe",
+    "khanate": "steppe",
+    "ming": "river",
+    "golden": "steppe",
+    "white": "steppe",
+    "chagatai": "steppe",
+    "tibet": "mountain",
+    "novgorod": "forest",
+    "moldova": "plains",
+    "ottoman": "highland",
+    "bulgaria": "highland",
+    "aydin": "coastal",
+    "byzantium": "coastal",
+    "wallachia": "river",
+    "hungary": "plains",
+    "bosnia": "mountain",
+    "hre": "forest",
+    "france": "plains",
+    "england": "coastal",
+    "scotland": "mountain",
+    "brittany": "coastal",
+    "castile": "highland",
+    "aragon": "coastal",
+    "navarre": "mountain",
+    "granada": "highland",
+    "portugal": "coastal",
+    "sicily": "coastal",
+    "sardinia": "coastal",
+    "corsica": "mountain",
+    "moscow": "forest",
+    "papal": "coastal",
+    "venice": "coastal",
+    "cyprus": "coastal",
+    "teutonic": "forest",
+    "kalmar": "forest",
+    "poland": "plains",
+    "trebizond": "mountain",
+    "georgia": "mountain",
+    "marinid": "desert",
+    "hafsid": "coastal",
+    "mamluk": "river",
+    "rasulid": "coastal",
+    "hadramaut": "desert",
+    "muscat": "desert",
+    "alwa": "desert",
+    "ethiopia": "mountain",
+    "shoa": "highland",
+    "kanem": "desert",
+    "mali": "desert",
+    "benin": "forest",
+    "delhi": "river",
+    "vijayanagara": "highland",
+    "orissa": "coastal",
+    "kashmir": "mountain",
+    "sinhalese": "coastal",
+    "ava": "forest",
+    "ayutthaya": "river",
+    "sukhothai": "river",
+    "khmer": "forest",
+    "champa": "coastal",
+    "daviet": "coastal",
+    "joseon": "highland",
+    "ashikaga": "mountain",
+    "n2": "desert",
+    "n3": "desert",
+    "n4": "desert",
+    "n5": "coastal",
+    "n6": "coastal",
+    "n7": "coastal",
+    "n8": "mountain",
+    "n10": "forest",
+    "n11": "forest",
+    "n12": "coastal",
+    "n13": "coastal",
+    "n14": "coastal",
+    "n15": "coastal",
+    "n17": "forest",
+    "n18": "highland",
+    "n19": "forest",
+    "n20": "plains"
+  },
+  "SEA_ZONES": {
+    "caspian": {
+      "name": "Kaspiy dengizi",
+      "pos": [
+        414,
+        198
+      ],
+      "adj": [],
+      "ports": [
+        "timurid",
+        "golden",
+        "white"
+      ],
+      "note": "Ichki dengiz: Temuriylar va Oltin/Oq O‘rda o‘rtasidagi ta’minot yo‘li."
+    },
+    "black_sea": {
+      "name": "Qora dengiz",
+      "pos": [
+        318,
+        195
+      ],
+      "adj": [
+        "med_east"
+      ],
+      "ports": [
+        "golden",
+        "moldova",
+        "bulgaria",
+        "ottoman",
+        "byzantium",
+        "trebizond",
+        "georgia",
+        "n18"
+      ]
+    },
+    "med_east": {
+      "name": "Sharqiy O‘rta yer",
+      "pos": [
+        282,
+        266
+      ],
+      "adj": [
+        "black_sea",
+        "med_west"
+      ],
+      "ports": [
+        "ottoman",
+        "aydin",
+        "byzantium",
+        "cyprus",
+        "mamluk",
+        "venice",
+        "sicily",
+        "hafsid"
+      ]
+    },
+    "med_west": {
+      "name": "G‘arbiy O‘rta yer",
+      "pos": [
+        158,
+        240
+      ],
+      "adj": [
+        "med_east",
+        "north_atlantic"
+      ],
+      "ports": [
+        "hafsid",
+        "marinid",
+        "granada",
+        "castile",
+        "aragon",
+        "france",
+        "corsica",
+        "sardinia",
+        "papal",
+        "sicily"
+      ]
+    },
+    "north_atlantic": {
+      "name": "Shimoliy Atlantika",
+      "pos": [
+        82,
+        152
+      ],
+      "adj": [
+        "med_west",
+        "baltic"
+      ],
+      "ports": [
+        "portugal",
+        "castile",
+        "brittany",
+        "france",
+        "england",
+        "scotland",
+        "marinid",
+        "mali",
+        "benin",
+        "kalmar"
+      ]
+    },
+    "baltic": {
+      "name": "Boltiq dengizi",
+      "pos": [
+        232,
+        102
+      ],
+      "adj": [
+        "north_atlantic"
+      ],
+      "ports": [
+        "kalmar",
+        "hre",
+        "poland",
+        "teutonic",
+        "novgorod"
+      ]
+    },
+    "red_gulf": {
+      "name": "Qizil dengiz va Fors ko‘rfazi",
+      "pos": [
+        430,
+        355
+      ],
+      "adj": [
+        "arabian_sea"
+      ],
+      "ports": [
+        "mamluk",
+        "rasulid",
+        "hadramaut",
+        "muscat",
+        "timurid",
+        "n3"
+      ]
+    },
+    "arabian_sea": {
+      "name": "Arabiston dengizi",
+      "pos": [
+        490,
+        392
+      ],
+      "adj": [
+        "red_gulf",
+        "bengal_sea"
+      ],
+      "ports": [
+        "hadramaut",
+        "muscat",
+        "timurid",
+        "delhi",
+        "vijayanagara",
+        "sinhalese",
+        "ethiopia",
+        "n5"
+      ]
+    },
+    "bengal_sea": {
+      "name": "Bengal qo‘ltig‘i",
+      "pos": [
+        614,
+        424
+      ],
+      "adj": [
+        "arabian_sea",
+        "south_china"
+      ],
+      "ports": [
+        "delhi",
+        "orissa",
+        "vijayanagara",
+        "sinhalese",
+        "ava",
+        "n6",
+        "n7",
+        "n11",
+        "n12"
+      ]
+    },
+    "south_china": {
+      "name": "Janubiy Xitoy dengizi",
+      "pos": [
+        754,
+        405
+      ],
+      "adj": [
+        "bengal_sea",
+        "east_china"
+      ],
+      "ports": [
+        "ayutthaya",
+        "sukhothai",
+        "khmer",
+        "champa",
+        "daviet",
+        "ming",
+        "n12",
+        "n13",
+        "n14",
+        "n15"
+      ]
+    },
+    "east_china": {
+      "name": "Sharqiy Xitoy dengizi",
+      "pos": [
+        842,
+        275
+      ],
+      "adj": [
+        "south_china"
+      ],
+      "ports": [
+        "ming",
+        "joseon",
+        "ashikaga"
+      ]
+    }
+  },
+  "UNIT_KEYS": [
+    "pawn",
+    "spear",
+    "archer",
+    "light_horse",
+    "horse",
+    "elephant",
+    "siege"
+  ],
+  "UNIT_NAME": {
+    "pawn": "Piyoda",
+    "spear": "Nayzachi",
+    "archer": "Kamonchi",
+    "light_horse": "Yengil otliq",
+    "horse": "Og‘ir otliq",
+    "elephant": "Jangovar fil",
+    "siege": "Qamal quroli",
+    "king": "Amir / Sarkarda"
+  },
+  "RECRUIT_COST": {
+    "pawn": 2,
+    "spear": 3,
+    "archer": 3,
+    "light_horse": 4,
+    "horse": 5,
+    "elephant": 8,
+    "siege": 6
+  },
+  "UPKEEP_COST": {
+    "pawn": 0.2,
+    "spear": 0.3,
+    "archer": 0.3,
+    "light_horse": 0.45,
+    "horse": 0.65,
+    "elephant": 1,
+    "siege": 0.75
+  },
+  "FOOD_COST": {
+    "pawn": 0.35,
+    "spear": 0.4,
+    "archer": 0.35,
+    "light_horse": 0.7,
+    "horse": 0.95,
+    "elephant": 1.8,
+    "siege": 0.5
+  },
+  "ATK": {
+    "pawn": 3.1,
+    "spear": 3.9,
+    "archer": 5.3,
+    "light_horse": 5.6,
+    "horse": 7.2,
+    "elephant": 8.6,
+    "siege": 6.2
+  },
+  "DEF": {
+    "pawn": 4.3,
+    "spear": 5.8,
+    "archer": 2.3,
+    "light_horse": 2.9,
+    "horse": 4.1,
+    "elephant": 4.7,
+    "siege": 1.4
+  },
+  "M": {
+    "pawn": {
+      "pawn": 1,
+      "spear": 1,
+      "archer": 1.25,
+      "light_horse": 0.88,
+      "horse": 0.78,
+      "elephant": 0.85,
+      "siege": 1.35
+    },
+    "spear": {
+      "pawn": 1,
+      "spear": 1,
+      "archer": 1.05,
+      "light_horse": 1.65,
+      "horse": 1.85,
+      "elephant": 1.38,
+      "siege": 1.15
+    },
+    "archer": {
+      "pawn": 1.18,
+      "spear": 1.15,
+      "archer": 1,
+      "light_horse": 1.32,
+      "horse": 1.35,
+      "elephant": 0.85,
+      "siege": 1.2
+    },
+    "light_horse": {
+      "pawn": 1.1,
+      "spear": 0.65,
+      "archer": 1.65,
+      "light_horse": 1,
+      "horse": 0.85,
+      "elephant": 0.9,
+      "siege": 1.55
+    },
+    "horse": {
+      "pawn": 1.28,
+      "spear": 0.56,
+      "archer": 1.52,
+      "light_horse": 1.22,
+      "horse": 1,
+      "elephant": 0.85,
+      "siege": 1.45
+    },
+    "elephant": {
+      "pawn": 1.55,
+      "spear": 0.72,
+      "archer": 1.18,
+      "light_horse": 1.45,
+      "horse": 1.38,
+      "elephant": 1,
+      "siege": 1.45
+    },
+    "siege": {
+      "pawn": 1.05,
+      "spear": 1.05,
+      "archer": 0.8,
+      "light_horse": 0.55,
+      "horse": 0.55,
+      "elephant": 0.85,
+      "siege": 1
+    }
+  },
+  "WEIGHTS": {
+    "aggressive": {
+      "horse": 3,
+      "light_horse": 2,
+      "elephant": 1,
+      "pawn": 2,
+      "archer": 1,
+      "spear": 1,
+      "siege": 1
+    },
+    "defensive": {
+      "spear": 3,
+      "pawn": 3,
+      "archer": 2,
+      "horse": 1,
+      "light_horse": 1,
+      "elephant": 0,
+      "siege": 0
+    },
+    "expansionist": {
+      "pawn": 3,
+      "archer": 2,
+      "light_horse": 2,
+      "horse": 1,
+      "spear": 1,
+      "elephant": 0,
+      "siege": 1
+    },
+    "opportunist": {
+      "archer": 3,
+      "light_horse": 3,
+      "horse": 2,
+      "spear": 1,
+      "pawn": 1,
+      "elephant": 0,
+      "siege": 0
+    }
+  },
+  "GATE": {
+    "aggressive": 1.08,
+    "defensive": 1.55,
+    "expansionist": 1.15,
+    "opportunist": 1.22
+  },
+  "TACTIC_LABEL": {
+    "aggressive": "Hujumkor",
+    "defensive": "Mudofaachi",
+    "expansionist": "Kengayuvchi",
+    "opportunist": "Fursatparast",
+    "player": "O‘yinchi"
+  },
+  "BATTLE_TACTICS": {
+    "frontal": {
+      "name": "To‘g‘ridan-to‘g‘ri hujum",
+      "counter": "defensive",
+      "weakTo": "ambush",
+      "desc": "Piyoda va og‘ir otliq +18%; yo‘qotishlar biroz yuqori.",
+      "loss": 1.12
+    },
+    "flank": {
+      "name": "Qanotdan hujum",
+      "counter": "delayed",
+      "weakTo": "defensive",
+      "desc": "Otliqlar +26%; 2+ yo‘nalishda yana +8%. Nayzaga ehtiyot bo‘ling.",
+      "loss": 0.9
+    },
+    "encircle": {
+      "name": "Qurshab olish",
+      "counter": "defensive",
+      "weakTo": "cavalry_charge",
+      "desc": "2–3 hududdan hujumda +28%; yakka hujumda −16%.",
+      "loss": 0.92
+    },
+    "feint": {
+      "name": "To‘lg‘ama (Soxta chekinish)",
+      "counter": "frontal",
+      "weakTo": "delayed",
+      "desc": "Turon usuli: yengil otliq va kamonchi +25%, dushman ruhini sindiradi.",
+      "loss": 0.82
+    },
+    "ambush": {
+      "name": "Pistirma",
+      "counter": "frontal",
+      "weakTo": "flank",
+      "desc": "Kamonchilar +32%; o‘rmon/tog‘ yoki chizilgan yo‘nalishda +14%.",
+      "loss": 0.78
+    },
+    "defensive": {
+      "name": "Himoyaviy mudofaa",
+      "counter": "cavalry_charge",
+      "weakTo": "encircle",
+      "desc": "Nayzachilar +28%, yo‘qotishlar −22%.",
+      "loss": 0.76
+    },
+    "cavalry_charge": {
+      "name": "Otliq va fil zarbasi",
+      "counter": "encircle",
+      "weakTo": "defensive",
+      "desc": "Og‘ir otliq va fil +32%; nayzachi safi xavfli.",
+      "loss": 1.08
+    },
+    "delayed": {
+      "name": "Kechiktirilgan zarba",
+      "counter": "feint",
+      "weakTo": "cavalry_charge",
+      "desc": "Dushman charchagach hal qiluvchi zarba (+18%, charchoq kam).",
+      "loss": 0.85
+    }
+  },
+  "FORMATIONS": {
+    "center": {
+      "name": "Markaziy saf (Qalb)",
+      "mod": 1.04,
+      "lossMod": 1,
+      "desc": "Piyoda va og‘ir otliq markazda jamlanadi."
+    },
+    "wings": {
+      "name": "Ikki qanot (Barang‘or / Juvang‘or)",
+      "mod": 1.09,
+      "lossMod": 0.96,
+      "desc": "Qanotlardan o‘rab siquvchi hujum."
+    },
+    "cavalry_res": {
+      "name": "Otliq zaxirasi",
+      "mod": 1.06,
+      "lossMod": 0.92,
+      "desc": "Hal qiluvchi pallada zaxira zarbasi beradi."
+    },
+    "archer_line": {
+      "name": "Kamonchilar safi",
+      "mod": 1.06,
+      "lossMod": 0.95,
+      "desc": "1-raundda o‘q yomg‘iri kuchini oshiradi."
+    },
+    "vanguard": {
+      "name": "Oldingi qalqon safi (Hirovul)",
+      "mod": 0.99,
+      "lossMod": 0.83,
+      "desc": "Yo‘qotishlarni keskin kamaytiradi."
+    }
+  },
+  "BATTLE_STANCES": {
+    "open_field": {
+      "name": "Ochiq maydon",
+      "atk": 1,
+      "def": 1,
+      "cav": 1.08,
+      "desc": "Muvozanatli maydon, otliqlarga qulay."
+    },
+    "high_ground": {
+      "name": "Baland tepalik",
+      "atk": 1.04,
+      "def": 1.12,
+      "cav": 0.92,
+      "desc": "Kamonchilar va mudofaa uchun ustun pozitsiya."
+    },
+    "river_line": {
+      "name": "Daryo qirg‘og‘i",
+      "atk": 0.96,
+      "def": 1.16,
+      "cav": 0.86,
+      "desc": "Dushman zarbasini sekinlashtiradi."
+    },
+    "fort_breach": {
+      "name": "Qal’a devori yorig‘i",
+      "atk": 1.1,
+      "def": 0.96,
+      "cav": 0.78,
+      "desc": "Qamal quroli va piyodalar uchun qulay hujum."
+    },
+    "flank_screen": {
+      "name": "Qanot to‘sig‘i",
+      "atk": 1.02,
+      "def": 1.08,
+      "cav": 1,
+      "desc": "Pistirma va qanot zarbalaridan himoya."
+    }
+  },
+  "TECH_TREE": {
+    "military_org": {
+      "name": "O‘nlik–tumanlik tizimi",
+      "cat": "Harbiy taktika",
+      "max": 3,
+      "spCost": 22,
+      "goldBoost": 10,
+      "desc": "Qo‘shin ruhiyati +6 va tajriba yig‘ish +20%/daraja."
+    },
+    "cavalry_gear": {
+      "name": "Otliq uzangi va zirhi",
+      "cat": "Harbiy taktika",
+      "max": 3,
+      "spCost": 24,
+      "goldBoost": 11,
+      "desc": "Yengil va og‘ir otliqlar hujumi +7%/daraja."
+    },
+    "piercing": {
+      "name": "Po‘lat paykonli o‘qlar",
+      "cat": "Kamon va zirh",
+      "max": 3,
+      "spCost": 20,
+      "goldBoost": 9,
+      "desc": "Kamonchi zarbasi +7%/daraja."
+    },
+    "composite_bow": {
+      "name": "Murakkab Turon kamoni",
+      "cat": "Kamon va zirh",
+      "max": 2,
+      "spCost": 28,
+      "goldBoost": 12,
+      "desc": "O‘q yomg‘iri masofasi va talafoti +8%/daraja."
+    },
+    "armor": {
+      "name": "Temuriy sovut va dubulg‘a",
+      "cat": "Kamon va zirh",
+      "max": 3,
+      "spCost": 24,
+      "goldBoost": 11,
+      "desc": "Barcha birliklar himoyasi +6%/daraja."
+    },
+    "siege_eng": {
+      "name": "Manjaniq va tosh otarlar",
+      "cat": "Qamal muhandisi",
+      "max": 3,
+      "spCost": 24,
+      "goldBoost": 11,
+      "desc": "Qamal sur’ati +22% va qamal kuchi +9%/daraja."
+    },
+    "gunpowder": {
+      "name": "Porox va ra’dandozlar",
+      "cat": "Qamal muhandisi",
+      "max": 3,
+      "spCost": 34,
+      "goldBoost": 15,
+      "desc": "Qal’a yorish tezligi +30% va hujum kuchi +10%/daraja."
+    },
+    "irrigation": {
+      "name": "Sug‘orish kanallari",
+      "cat": "Qishloq xo‘jaligi",
+      "max": 3,
+      "spCost": 20,
+      "goldBoost": 9,
+      "desc": "Oziq-ovqat ishlab chiqarish +16% va aholi o‘sishi."
+    },
+    "granary": {
+      "name": "Zaxira omborlari va ta’minot",
+      "cat": "Qishloq xo‘jaligi",
+      "max": 3,
+      "spCost": 22,
+      "goldBoost": 10,
+      "desc": "Armiya ta’minot sig‘imi +3 blok va ocharchilikka chidamlilik."
+    },
+    "roads": {
+      "name": "Karvon yo‘llari va rabotlar",
+      "cat": "Boshqaruv/Savdo",
+      "max": 3,
+      "spCost": 22,
+      "goldBoost": 10,
+      "desc": "Savdo daromadi +12%, norozilik −2 va ta’minot uzunligi."
+    },
+    "administration": {
+      "name": "Devon va soliq islohoti",
+      "cat": "Boshqaruv/Savdo",
+      "max": 3,
+      "spCost": 26,
+      "goldBoost": 12,
+      "desc": "Boshqaruv xarajati −10% va soliq samarasi +8%/daraja."
+    },
+    "mining": {
+      "name": "Konchilik va metallurgiya",
+      "cat": "Boshqaruv/Savdo",
+      "max": 3,
+      "spCost": 24,
+      "goldBoost": 11,
+      "desc": "Oltin va temir qazib olish +15%/daraja."
+    },
+    "shipbuilding": {
+      "name": "Kema qurish va tersanelar",
+      "cat": "Dengiz floti",
+      "max": 3,
+      "spCost": 24,
+      "goldBoost": 11,
+      "desc": "Kemalar −2 oltin arzonlashadi, dengiz kuchi +12%/daraja."
+    },
+    "navigation": {
+      "name": "Usturlob va dengiz xaritasi",
+      "cat": "Dengiz floti",
+      "max": 2,
+      "spCost": 28,
+      "goldBoost": 13,
+      "desc": "Dengiz savdosi +15%, desant zarbasi +10%/daraja."
+    }
+  },
+  "EVENTS": [
+    {
+      "choices": []
+    },
+    {
+      "choices": []
+    },
+    {
+      "choices": []
+    },
+    {
+      "choices": []
+    },
+    {
+      "choices": []
+    },
+    {
+      "choices": []
+    },
+    {
+      "choices": []
+    }
+  ],
+  "SAVE_KEYS": {
+    "v71": "turon_fathi_1404_v7_1",
+    "v7": "turon_fathi_1404_v7",
+    "v4": "turon_fathi_1404_v4"
+  }
+}
