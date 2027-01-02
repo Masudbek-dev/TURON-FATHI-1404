@@ -1,6 +1,18 @@
-import { LEGACY_TO_V8_UNIT, SAVE_KEYS, UNIT_DEFS } from '../data/historicalData';
+import { GAME_VERSION, LEGACY_TO_V8_UNIT, SAVE_KEYS, SAVE_SCHEMA_VERSION, UNIT_DEFS } from '../data/historicalData';
 import { getPoliticalMapColor } from '../data/politicalPalette';
-import type { CampaignState, LegacyUnitKey, Regiment, SaveEnvelope, SettingsState } from '../types/game';
+import type {
+  CampaignState,
+  LegacyUnitKey,
+  Regiment,
+  SaveEnvelope,
+  SettingsState,
+  TacticalPlanSnapshot,
+} from '../types/game';
+
+export const TACTICAL_PLAN_KEYS = {
+  v10: 'tf1404_tactical_plan_v10',
+  v91: 'tf1404_tactical_plan_v91',
+} as const;
 
 export const DEFAULT_SETTINGS: SettingsState = {
   language: 'uz',
@@ -18,13 +30,62 @@ export const DEFAULT_SETTINGS: SettingsState = {
   highContrast: false,
 };
 
-export function saveGame(campaign: CampaignState, settings: SettingsState): boolean {
+export function validateTacticalPlanSnapshot(raw: unknown): TacticalPlanSnapshot | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const candidate = raw as Partial<TacticalPlanSnapshot>;
+  if (!Array.isArray(candidate.entries)) return null;
+  const entries = candidate.entries.filter(
+    (e) =>
+      e &&
+      typeof e === 'object' &&
+      typeof e.regimentId === 'string' &&
+      Number.isFinite(e.x) &&
+      Number.isFinite(e.z) &&
+      Array.isArray(e.plannedPath)
+  );
+  return {
+    savedAt: typeof candidate.savedAt === 'string' ? candidate.savedAt : new Date().toISOString(),
+    isSiege: Boolean(candidate.isSiege),
+    entries,
+  };
+}
+
+export function readLegacyTacticalPlan(): TacticalPlanSnapshot | null {
   try {
+    const raw =
+      localStorage.getItem(TACTICAL_PLAN_KEYS.v10) ||
+      localStorage.getItem(TACTICAL_PLAN_KEYS.v91);
+    if (!raw) return null;
+    return validateTacticalPlanSnapshot(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+export function writeLegacyTacticalPlan(snapshot: TacticalPlanSnapshot | null): void {
+  try {
+    if (!snapshot) return;
+    localStorage.setItem(TACTICAL_PLAN_KEYS.v10, JSON.stringify(snapshot));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function saveGame(
+  campaign: CampaignState,
+  settings: SettingsState,
+  tacticalPlan?: TacticalPlanSnapshot | null
+): boolean {
+  try {
+    const resolvedPlan =
+      tacticalPlan !== undefined ? tacticalPlan : readLegacyTacticalPlan();
     const envelope: SaveEnvelope = {
-      schemaVersion: 'v8',
+      schemaVersion: SAVE_SCHEMA_VERSION,
+      gameVersion: GAME_VERSION,
       savedAt: new Date().toISOString(),
       campaign,
       settings,
+      tacticalPlan: resolvedPlan ?? null,
     };
     localStorage.setItem(SAVE_KEYS.v8, JSON.stringify(envelope));
     return true;
@@ -67,17 +128,25 @@ export function detectSavedVersion(): 'v8' | 'v7.1' | 'v7' | 'v4' | null {
 
 export function loadEnvelopeOrMigrate(
   baseFactory: () => CampaignState
-): { campaign: CampaignState; settings: SettingsState; migratedFrom: string | null } | null {
+): {
+  campaign: CampaignState;
+  settings: SettingsState;
+  migratedFrom: string | null;
+  tacticalPlan: TacticalPlanSnapshot | null;
+} | null {
   try {
     const rawV8 = localStorage.getItem(SAVE_KEYS.v8);
     if (rawV8) {
       const parsed = JSON.parse(rawV8) as SaveEnvelope;
-      if (parsed && parsed.schemaVersion === 'v8' && parsed.campaign && parsed.campaign.provinces) {
+      if (parsed && parsed.schemaVersion === SAVE_SCHEMA_VERSION && parsed.campaign && parsed.campaign.provinces) {
         const repaired = validateAndRepairCampaign(parsed.campaign, baseFactory);
+        const tacticalPlan =
+          validateTacticalPlanSnapshot(parsed.tacticalPlan) ?? readLegacyTacticalPlan();
         return {
           campaign: repaired,
           settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
           migratedFrom: repaired.migratedFrom || null,
+          tacticalPlan,
         };
       }
     }
@@ -98,6 +167,7 @@ export function loadEnvelopeOrMigrate(
         campaign: migrated,
         settings: loadSettingsOnly(),
         migratedFrom: c.label,
+        tacticalPlan: readLegacyTacticalPlan(),
       };
     }
   } catch {
@@ -260,12 +330,20 @@ export function validateAndRepairCampaign(
   return c;
 }
 
-export function exportSaveJson(campaign: CampaignState, settings: SettingsState): void {
+export function exportSaveJson(
+  campaign: CampaignState,
+  settings: SettingsState,
+  tacticalPlan?: TacticalPlanSnapshot | null
+): void {
+  const resolvedPlan =
+    tacticalPlan !== undefined ? tacticalPlan : readLegacyTacticalPlan();
   const envelope: SaveEnvelope = {
-    schemaVersion: 'v8',
+    schemaVersion: SAVE_SCHEMA_VERSION,
+    gameVersion: GAME_VERSION,
     savedAt: new Date().toISOString(),
     campaign,
     settings,
+    tacticalPlan: resolvedPlan ?? null,
   };
   const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -283,10 +361,12 @@ export async function importSaveJson(
   try {
     const text = await file.text();
     const parsed = JSON.parse(text) as SaveEnvelope;
-    if (parsed && parsed.schemaVersion === 'v8' && parsed.campaign && parsed.campaign.provinces) {
+    if (parsed && parsed.schemaVersion === SAVE_SCHEMA_VERSION && parsed.campaign && parsed.campaign.provinces) {
       if (baseFactory) {
         parsed.campaign = validateAndRepairCampaign(parsed.campaign, baseFactory);
       }
+      parsed.tacticalPlan =
+        validateTacticalPlanSnapshot(parsed.tacticalPlan) ?? readLegacyTacticalPlan();
       return parsed;
     }
     return null;

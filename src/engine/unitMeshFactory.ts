@@ -51,6 +51,7 @@ function getFlagCanvasTexture(factionId: string, flagKey?: string | null): THREE
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData = { ...tex.userData, shared: true };
   sharedTexCache.set(key, tex);
 
   const img = new Image();
@@ -70,6 +71,7 @@ function getCachedStandardMat(key: string, params: THREE.MeshStandardMaterialPar
   const existing = sharedMatCache.get(key);
   if (existing) return existing as THREE.MeshStandardMaterial;
   const m = new THREE.MeshStandardMaterial(params);
+  m.userData = { ...m.userData, shared: true };
   sharedMatCache.set(key, m);
   return m;
 }

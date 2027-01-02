@@ -1,0 +1,6 @@
+{
+  "name": "Turon Fathi: 1404 V7",
+  "description": "Historical medieval grand strategy game set in 1404, upgrading V4 with tactical battles, sieges, supply lines, food economy, full diplomacy, science research, and coastal naval fleets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

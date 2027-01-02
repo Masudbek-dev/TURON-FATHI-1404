@@ -40,6 +40,8 @@ const tables = rawTables as unknown as {
 export const CORE_FACTION_ID = tables.CORE || 'timurid';
 export const START_GOLD = tables.START_GOLD || 34;
 export const WIN_PROVINCES = tables.WIN || 40;
+export const GAME_VERSION = '10.2.0';
+export const SAVE_SCHEMA_VERSION = 'v8' as const;
 export const SAVE_KEYS = {
   v8: 'turon_fathi_1404_v8',
   v71: tables.SAVE_KEYS?.v71 || 'turon_fathi_1404_v7_1',

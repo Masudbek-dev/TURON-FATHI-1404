@@ -40,6 +40,7 @@ interface BottomRtsDockProps {
   onResolveBattle: () => void;
   onSelectAllUnits: () => void;
   onSelectUnit: (unitId: string) => void;
+  onInitiateSiege: (armyId: string, targetProvinceId: string) => void;
 }
 
 const FORMATIONS: FormationType[] = [
@@ -88,6 +89,7 @@ export const BottomRtsDock: React.FC<BottomRtsDockProps> = ({
   onResolveBattle,
   onSelectAllUnits,
   onSelectUnit,
+  onInitiateSiege,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
   const dict = getDict(locale);
@@ -281,6 +283,16 @@ export const BottomRtsDock: React.FC<BottomRtsDockProps> = ({
   const army = campaign.selectedArmyId ? campaign.armies[campaign.selectedArmyId] : null;
   const owner = prov ? campaign.factions[prov.owner] : null;
   const hasRoute = campaign.plannedRoute.length > 0 && army && army.owner === campaign.playerFactionId;
+  const nextRouteProv = hasRoute ? campaign.provinces[campaign.plannedRoute[0]] : null;
+  const canSiegeNext = Boolean(
+    hasRoute &&
+    army &&
+    nextRouteProv &&
+    nextRouteProv.owner !== army.owner &&
+    campaign.provinces[army.provinceId]?.adj.includes(nextRouteProv.id) &&
+    nextRouteProv.siegedBy !== army.owner &&
+    army.movementLeft > 0
+  );
 
   return (
     <footer className="fixed bottom-0 left-0 right-0 z-20 flex items-center justify-between gap-3 px-3 h-11 bg-[#181B20] border-t border-[#323944] text-[#F0F2F5] select-none">
@@ -304,6 +316,14 @@ export const BottomRtsDock: React.FC<BottomRtsDockProps> = ({
       <div className="flex items-center gap-1.5 shrink-0">
         {hasRoute && (
           <>
+            {canSiegeNext && army && nextRouteProv && (
+              <button
+                onClick={() => onInitiateSiege(army.id, nextRouteProv.id)}
+                className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold bg-[#4B3A24] hover:bg-[#5E492D] text-[#F5E6BC] border border-[#C9AE70]/70 whitespace-nowrap"
+              >
+                {dict.provincePanel.besiege}
+              </button>
+            )}
             <button
               onClick={onExecuteRouteStep}
               className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold bg-[#752E3A] hover:bg-[#8A3947] text-[#F0F2F5] border border-[#A64A58] whitespace-nowrap"

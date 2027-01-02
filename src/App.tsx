@@ -24,7 +24,6 @@ import {
   setSelectedFormation,
   setSelectedFormationGeometry,
   setUnitDeployment,
-  stepBattle,
   toggleSelectedReserve,
 } from './engine/battleEngine';
 import {
@@ -37,6 +36,8 @@ import {
   demandTributary,
   disembarkArmy,
   embarkArmy,
+  initiateLandSiege,
+  liftLandSiege,
   moveArmyOneStep,
   negotiatePeaceTreaty,
   offerPeaceTreaty,
@@ -51,6 +52,7 @@ import {
   sendDiplomaticGift,
   sendUltimatum,
   setDiplomacy,
+  setFleetBlockade,
   signNonAggression,
   startResearch,
 } from './engine/campaignEngine';
@@ -60,14 +62,17 @@ import {
   importSaveJson,
   loadEnvelopeOrMigrate,
   loadSettingsOnly,
+  readLegacyTacticalPlan,
   saveGame,
   saveSettingsOnly,
+  writeLegacyTacticalPlan,
 } from './engine/saveManager';
 import {
   World3DEngine,
   type ProjectedArmyBanner,
   type ProjectedProvinceLabel,
 } from './engine/world3DEngine';
+import { useBattleLoop } from './hooks/useBattleLoop';
 import { getDict, t } from './i18n';
 import type {
   BattleOrderType,
@@ -80,6 +85,7 @@ import type {
   PeaceTermType,
   SettingsState,
   ShipClass,
+  TacticalPlanSnapshot,
   UnitClass,
   ZoomLevel,
 } from './types/game';
@@ -90,6 +96,7 @@ export function App() {
   const campaignRef = useRef<CampaignState>(createInitialCampaign());
   const battleRef = useRef<BattleState | null>(null);
   const settingsRef = useRef<SettingsState>(loadSettingsOnly());
+  const tacticalPlanRef = useRef<TacticalPlanSnapshot | null>(readLegacyTacticalPlan());
 
   const [campaign, setCampaign] = useState<CampaignState>(() => campaignRef.current);
   const [battle, setBattle] = useState<BattleState | null>(null);
@@ -292,54 +299,17 @@ export function App() {
     };
   }, [commitCampaign, pushToast]);
 
-  // Real-time battle simulation tick loop (strictly decoupled from camera loop + throttled HUD snapshots!)
-  useEffect(() => {
-    let rafId = 0;
-    let lastTs = performance.now();
-    let lastHudSync = 0;
-    let lastSfx = 0;
+  // Real-time battle simulation tick loop (extracted to src/hooks/useBattleLoop.ts)
+  const handleBattleSnapshot = useCallback((snapshot: BattleState) => {
+    setBattle(snapshot);
+  }, []);
 
-    const tick = (ts: number) => {
-      rafId = requestAnimationFrame(tick);
-      const dt = Math.min(0.06, Math.max(0.001, (ts - lastTs) / 1000));
-      lastTs = ts;
-
-      const b = battleRef.current;
-      if (!b) return;
-
-      const ev = stepBattle(b, dt);
-      engineRef.current?.syncBattle(b);
-
-      if (ts - lastSfx > 380) {
-        if (ev.siegeHit) {
-          audioEngine.play('siege');
-          lastSfx = ts;
-        } else if (ev.firedVolley) {
-          audioEngine.play('volley');
-          lastSfx = ts;
-        } else if (ev.meleeClash) {
-          audioEngine.play('clash');
-          lastSfx = ts;
-        } else if (!b.paused && ts - lastSfx > 3800) {
-          audioEngine.play('ambience');
-          lastSfx = ts;
-        }
-      }
-
-      if (b.finished) {
-        finishBattle(b);
-        return;
-      }
-
-      if (ts - lastHudSync > 110) {
-        lastHudSync = ts;
-        setBattle({ ...b, units: [...b.units] });
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [finishBattle]);
+  useBattleLoop({
+    battleRef,
+    engineRef,
+    onFinishBattle: finishBattle,
+    onSnapshot: handleBattleSnapshot,
+  });
 
   // Keyboard shortcuts: SPACE pause, 1/2/3 speed, R reset camera, Escape close drawers/settings
   useEffect(() => {
@@ -406,8 +376,20 @@ export function App() {
     audioEngine.play('click');
   };
 
+  const handleInitiateSiege = (armyId: string, targetProvinceId: string) => {
+    const res = initiateLandSiege(campaignRef.current, armyId, targetProvinceId);
+    if (res.ok) {
+      campaignRef.current.plannedRoute = [];
+      commitCampaign();
+      audioEngine.play('horn');
+      pushToast(t(settings.language, 'messages.siegeStarted'));
+    } else if (res.reason) {
+      pushToast(t(settings.language, res.reason));
+    }
+  };
+
   const handleSave = () => {
-    const ok = saveGame(campaignRef.current, settingsRef.current);
+    const ok = saveGame(campaignRef.current, settingsRef.current, tacticalPlanRef.current);
     pushToast(ok ? t(settings.language, 'messages.saved') : 'Save failed');
     setHasLegacyOrSave('v8');
   };
@@ -420,6 +402,10 @@ export function App() {
     }
     campaignRef.current = loaded.campaign;
     settingsRef.current = loaded.settings;
+    tacticalPlanRef.current = loaded.tacticalPlan;
+    if (loaded.tacticalPlan) {
+      writeLegacyTacticalPlan(loaded.tacticalPlan);
+    }
     setSettings(loaded.settings);
     engineRef.current?.updateSettings(loaded.settings);
     commitCampaign();
@@ -549,7 +535,9 @@ export function App() {
             if (!b) return;
             try {
               const snap = buildTacticalPlanSnapshot(b);
-              window.localStorage.setItem('tf1404_tactical_plan_v10', JSON.stringify(snap));
+              tacticalPlanRef.current = snap;
+              writeLegacyTacticalPlan(snap);
+              saveGame(campaignRef.current, settingsRef.current, snap);
               pushToast(dict.planner.savePlan);
             } catch {
               pushToast('Save failed');
@@ -559,14 +547,12 @@ export function App() {
             const b = battleRef.current;
             if (!b) return;
             try {
-              const raw =
-                window.localStorage.getItem('tf1404_tactical_plan_v10') ||
-                window.localStorage.getItem('tf1404_tactical_plan_v91');
-              if (!raw) {
+              const snap = tacticalPlanRef.current ?? readLegacyTacticalPlan();
+              if (!snap) {
                 pushToast(dict.messages.noSave);
                 return;
               }
-              const count = applyTacticalPlanSnapshot(b, JSON.parse(raw));
+              const count = applyTacticalPlanSnapshot(b, snap);
               engineRef.current?.syncBattle(b);
               setBattle({ ...b, units: [...b.units] });
               pushToast(`${dict.planner.loadPlan} (${count})`);
@@ -825,6 +811,24 @@ export function App() {
               audioEngine.play('march');
             }
           }}
+          onInitiateSiege={handleInitiateSiege}
+          onLiftSiege={(provinceId) => {
+            if (liftLandSiege(campaignRef.current, provinceId)) {
+              commitCampaign();
+              audioEngine.play('click');
+              pushToast(t(settings.language, 'messages.siegeLifted'));
+            }
+          }}
+          onSetBlockade={(fleetId, targetProvinceId) => {
+            const res = setFleetBlockade(campaignRef.current, fleetId, targetProvinceId);
+            if (!res.ok && res.reason) {
+              pushToast(t(settings.language, res.reason));
+              return;
+            }
+            commitCampaign();
+            audioEngine.play(targetProvinceId ? 'horn' : 'click');
+            pushToast(t(settings.language, targetProvinceId ? 'messages.blockadeStarted' : 'messages.blockadeLifted'));
+          }}
         />
       )}
 
@@ -836,11 +840,13 @@ export function App() {
         onClose={() => setSettingsOpen(false)}
         onSave={handleSave}
         onLoad={handleLoadOrMigrate}
-        onExport={() => exportSaveJson(campaignRef.current, settingsRef.current)}
+        onExport={() => exportSaveJson(campaignRef.current, settingsRef.current, tacticalPlanRef.current)}
         onImport={async (file) => {
           const env = await importSaveJson(file, createInitialCampaign);
           if (env) {
             campaignRef.current = env.campaign;
+            tacticalPlanRef.current = env.tacticalPlan ?? null;
+            if (env.tacticalPlan) writeLegacyTacticalPlan(env.tacticalPlan);
             handleSettingsChange(env.settings);
             commitCampaign();
             pushToast(t(settings.language, 'messages.loaded'));
@@ -862,6 +868,7 @@ export function App() {
           commitCampaign();
         }}
         onExecuteRouteStep={handleExecuteRouteStep}
+        onInitiateSiege={handleInitiateSiege}
         onEnterBattlefieldPreview={() => openBattlefieldForProvince(campaignRef.current.selectedProvinceId || 'timurid')}
         onExitSkirmish={exitSkirmish}
         onToggleBattlePause={() => {

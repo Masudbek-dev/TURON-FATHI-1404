@@ -593,7 +593,9 @@ export interface CampaignState {
 
 export interface SaveEnvelope {
   schemaVersion: 'v8';
+  gameVersion?: string;
   savedAt: string;
   campaign: CampaignState;
   settings: SettingsState;
+  tacticalPlan?: TacticalPlanSnapshot | null;
 }

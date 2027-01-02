@@ -199,6 +199,13 @@ function makeRegiment(type: UnitClass, experience = 12, equipment = 1): Regiment
   };
 }
 
+/** Formats stored occupation control ratio as a safe 0–100 integer percentage (handles legacy 0<r<1 floats). */
+export function formatControlRatioPercent(ratio?: number | null): number {
+  if (ratio === undefined || ratio === null || !Number.isFinite(ratio)) return 35;
+  if (ratio > 0 && ratio < 1) return Math.round(ratio * 100);
+  return Math.max(0, Math.min(100, Math.round(ratio)));
+}
+
 export function getArmyManpower(army: Army): number {
   return army.regiments.reduce((sum, r) => sum + Math.max(0, Math.round(r.count)), 0);
 }
@@ -643,6 +650,62 @@ export function dockFleet(state: CampaignState, fleetId: string, portProvinceId:
   return true;
 }
 
+export function getBlockadableProvinces(state: CampaignState, fleetId: string): string[] {
+  const fleet = state.fleets[fleetId];
+  if (!fleet) return [];
+  if ((fleet.ships.galley || 0) + (fleet.ships.warship || 0) <= 0) return [];
+  const activeSea = fleet.dockPortId && fleet.dockSea ? fleet.dockSea : fleet.seaZoneId;
+  const sea = SEA_ZONES[activeSea];
+  if (!sea) return [];
+  const faction = state.factions[fleet.owner];
+  if (!faction) return [];
+  return sea.ports.filter((pid) => {
+    const prov = state.provinces[pid];
+    if (!prov || !prov.hasPort || prov.owner === fleet.owner) return false;
+    return faction.relations[prov.owner]?.status === 'war';
+  });
+}
+
+export function setFleetBlockade(
+  state: CampaignState,
+  fleetId: string,
+  targetProvinceId: string | null
+): { ok: boolean; reason?: string } {
+  const fleet = state.fleets[fleetId];
+  if (!fleet) return { ok: false, reason: 'messages.blockadeInvalid' };
+  if (targetProvinceId === null) {
+    if (fleet.blockadingProvinceId) {
+      const prev = state.provinces[fleet.blockadingProvinceId];
+      pushCampaignLog(state, 'military', `${fleet.name} lifted blockade of ${prev?.name || fleet.blockadingProvinceId}`);
+    }
+    fleet.blockadingProvinceId = null;
+    return { ok: true };
+  }
+  const prov = state.provinces[targetProvinceId];
+  if (!prov || !prov.hasPort || prov.owner === fleet.owner) {
+    return { ok: false, reason: 'messages.blockadeInvalid' };
+  }
+  if ((fleet.ships.galley || 0) + (fleet.ships.warship || 0) <= 0) {
+    return { ok: false, reason: 'messages.blockadeInvalid' };
+  }
+  const activeSea = fleet.dockPortId && fleet.dockSea ? fleet.dockSea : fleet.seaZoneId;
+  const sea = SEA_ZONES[activeSea];
+  if (!sea || !sea.ports.includes(targetProvinceId)) {
+    return { ok: false, reason: 'messages.invalidSeaMove' };
+  }
+  const rel = state.factions[fleet.owner]?.relations[prov.owner]?.status;
+  if (rel !== 'war') {
+    return { ok: false, reason: 'messages.blockadeInvalid' };
+  }
+
+  fleet.seaZoneId = activeSea;
+  fleet.dockSea = activeSea;
+  fleet.dockPortId = null;
+  fleet.blockadingProvinceId = targetProvinceId;
+  pushCampaignLog(state, 'war', `${fleet.name} blockaded ${prov.name}`);
+  return { ok: true };
+}
+
 export function buildShip(state: CampaignState, fleetId: string, shipClass: ShipClass): boolean {
   const fleet = state.fleets[fleetId];
   if (!fleet) return false;
@@ -773,22 +836,153 @@ export function constructBuilding(state: CampaignState, provinceId: string, buil
   return true;
 }
 
-export function recruitRegiment(state: CampaignState, armyId: string, unitType: UnitClass): { ok: boolean; reason?: string } {
-  const army = state.armies[armyId];
-  if (!army) return { ok: false };
-  const faction = state.factions[army.owner];
-  const prov = state.provinces[army.provinceId];
-  const def = UNIT_DEFS[unitType];
-  if (!faction || !prov || !def) return { ok: false };
-  if (prov.owner !== army.owner) return { ok: false };
-  if (faction.gold < def.recruitGold) return { ok: false, reason: 'messages.noGold' };
-  if (def.reqTech && (faction.techLevels[def.reqTech] || 0) < 1) return { ok: false };
-  if (army.regiments.length >= 18) return { ok: false };
+export interface RecruitCheck {
+  ok: boolean;
+  reason?: string;
+  requiredBuilding?: BuildingType;
+  requiredTech?: string;
+  effectiveCost: number;
+  experienceBonus: number;
+  moraleBonus: number;
+  recruitBonusLevel: number;
+}
 
-  faction.gold -= def.recruitGold;
+export function getRecruitRequirements(
+  state: CampaignState,
+  armyId: string,
+  unitType: UnitClass
+): RecruitCheck {
+  const def = UNIT_DEFS[unitType];
+  if (!def) {
+    return { ok: false, effectiveCost: 0, experienceBonus: 0, moraleBonus: 0, recruitBonusLevel: 0 };
+  }
+  const army = state.armies[armyId];
+  const faction = army ? state.factions[army.owner] : null;
+  const prov = army ? state.provinces[army.provinceId] : null;
+  if (!army || !faction || !prov || prov.owner !== army.owner) {
+    return { ok: false, effectiveCost: def.recruitGold, experienceBonus: 0, moraleBonus: 0, recruitBonusLevel: 0 };
+  }
+
+  // Apply building recruitBonus from matching military infrastructure
+  const bonusBuilding: BuildingType | null =
+    def.category === 'cavalry'
+      ? 'stables'
+      : def.category === 'siege'
+        ? 'workshop'
+        : def.category === 'infantry' || def.category === 'ranged'
+          ? 'barracks'
+          : null;
+  const bonusLvl = bonusBuilding ? (prov.buildings[bonusBuilding] || 0) : 0;
+  const recruitBonusPerLvl = bonusBuilding ? (BUILDING_DEFS[bonusBuilding]?.recruitBonus || 0) : 0;
+  const recruitBonusLevel = bonusLvl * recruitBonusPerLvl;
+  const goldDiscount = Math.min(Math.floor(def.recruitGold * 0.25), recruitBonusLevel);
+  const effectiveCost = Math.max(4, def.recruitGold - goldDiscount);
+  const experienceBonus = recruitBonusLevel * 8;
+  const moraleBonus = recruitBonusLevel * 2;
+
+  if (def.reqBuilding && (prov.buildings[def.reqBuilding] || 0) < 1) {
+    return {
+      ok: false,
+      reason: 'messages.reqBuilding',
+      requiredBuilding: def.reqBuilding,
+      effectiveCost,
+      experienceBonus,
+      moraleBonus,
+      recruitBonusLevel,
+    };
+  }
+  if (def.reqTech && (faction.techLevels[def.reqTech] || 0) < 1) {
+    return {
+      ok: false,
+      reason: 'messages.reqTech',
+      requiredTech: def.reqTech,
+      effectiveCost,
+      experienceBonus,
+      moraleBonus,
+      recruitBonusLevel,
+    };
+  }
+  if (army.regiments.length >= 18) {
+    return {
+      ok: false,
+      reason: 'messages.armyFull',
+      effectiveCost,
+      experienceBonus,
+      moraleBonus,
+      recruitBonusLevel,
+    };
+  }
+  if (faction.gold < effectiveCost) {
+    return {
+      ok: false,
+      reason: 'messages.noGold',
+      effectiveCost,
+      experienceBonus,
+      moraleBonus,
+      recruitBonusLevel,
+    };
+  }
+  return { ok: true, effectiveCost, experienceBonus, moraleBonus, recruitBonusLevel };
+}
+
+export function recruitRegiment(
+  state: CampaignState,
+  armyId: string,
+  unitType: UnitClass
+): RecruitCheck {
+  const check = getRecruitRequirements(state, armyId, unitType);
+  if (!check.ok) return check;
+  const army = state.armies[armyId];
+  const faction = state.factions[army.owner];
+  faction.gold -= check.effectiveCost;
   const equip = Math.min(3, 1 + Math.floor((faction.techLevels.armor || 0) / 2));
-  army.regiments.push(makeRegiment(unitType, 12 + (faction.techLevels.military_org || 0) * 6, equip));
+  const reg = makeRegiment(
+    unitType,
+    Math.min(100, 12 + (faction.techLevels.military_org || 0) * 6 + check.experienceBonus),
+    equip
+  );
+  reg.morale = Math.min(100, reg.morale + check.moraleBonus);
+  army.regiments.push(reg);
+  return check;
+}
+
+export function initiateLandSiege(
+  state: CampaignState,
+  armyId: string,
+  targetProvinceId: string
+): { ok: boolean; reason?: string } {
+  const army = state.armies[armyId];
+  const target = state.provinces[targetProvinceId];
+  const origin = army ? state.provinces[army.provinceId] : null;
+  if (!army || !target || !origin) return { ok: false, reason: 'messages.siegeInvalid' };
+  if (target.owner === army.owner) return { ok: false, reason: 'messages.siegeInvalid' };
+  if (army.provinceId !== targetProvinceId && !origin.adj.includes(targetProvinceId)) {
+    return { ok: false, reason: 'messages.siegeInvalid' };
+  }
+  if (army.movementLeft <= 0) {
+    return { ok: false, reason: 'messages.noMovement' };
+  }
+
+  const rel = state.factions[army.owner]?.relations[target.owner];
+  if (rel && rel.status !== 'war') {
+    setDiplomacy(state, army.owner, target.owner, 'war');
+  }
+
+  target.siegedBy = army.owner;
+  target.siegeTurns = Math.max(0, target.siegeTurns || 0);
+  army.movementLeft = Math.max(0, army.movementLeft - 1);
+  army.hasMoved = true;
+  pushCampaignLog(state, 'war', `${army.name} laid siege to ${target.name}`);
   return { ok: true };
+}
+
+export function liftLandSiege(state: CampaignState, provinceId: string): boolean {
+  const target = state.provinces[provinceId];
+  if (!target || !target.siegedBy) return false;
+  pushCampaignLog(state, 'military', `Siege of ${target.name} was lifted`);
+  target.siegedBy = null;
+  target.siegeTurns = 0;
+  return true;
 }
 
 export function moveArmyOneStep(
@@ -1011,6 +1205,8 @@ export function getIntelligenceReport(state: CampaignState): IntelligenceEntry[]
           : mp >= playerPow * 0.55 || (rel?.score ?? 0) < -15
             ? 'medium'
             : 'low';
+      const treasuryTier: IntelligenceEntry['treasuryTier'] =
+        f.gold >= 60 ? 'wealthy' : f.gold >= 28 ? 'stable' : 'strained';
       return {
         factionId: f.id,
         name: f.name,
@@ -1018,7 +1214,7 @@ export function getIntelligenceReport(state: CampaignState): IntelligenceEntry[]
         capitalCity: f.capitalCity || state.provinces[f.id]?.capitalCity || f.name,
         provinces: getFactionProvinceCount(state, f.id),
         estimatedManpower: mp,
-        treasuryTier: f.gold >= 60 ? 'wealthy' : f.gold >= 28 ? 'stable' : 'strained',
+        treasuryTier,
         techCount,
         warExhaustion: f.warExhaustion ?? 0,
         relationStatus: rel?.status || 'peace',
@@ -1232,7 +1428,7 @@ export function negotiatePeaceTreaty(
     }
   }
 
-  // Clear residual occupations on peace
+  // Clear residual occupations, sieges & naval blockades on peace
   for (const p of Object.values(state.provinces)) {
     if (p.owner === toId && p.occupiedBy === fromId) {
       p.occupiedBy = null;
@@ -1244,6 +1440,17 @@ export function negotiatePeaceTreaty(
       p.occupiedInternalIds = [];
       p.controlRatio = 0;
       p.capitalControlled = false;
+    }
+    if ((p.owner === toId && p.siegedBy === fromId) || (p.owner === fromId && p.siegedBy === toId)) {
+      p.siegedBy = null;
+      p.siegeTurns = 0;
+    }
+  }
+  for (const fl of Object.values(state.fleets)) {
+    if (!fl.blockadingProvinceId) continue;
+    const bp = state.provinces[fl.blockadingProvinceId];
+    if (bp && ((bp.owner === toId && fl.owner === fromId) || (bp.owner === fromId && fl.owner === toId))) {
+      fl.blockadingProvinceId = null;
     }
   }
 
@@ -1474,9 +1681,28 @@ export function advanceCampaignTurn(state: CampaignState, settings: SettingsStat
         const nb = state.provinces[nid];
         return nb && nb.owner !== faction.id && faction.relations[nb.owner]?.status === 'war' && Object.values(state.armies).some((a) => a.provinceId === nid && a.owner === nb.owner);
       });
-      const seaBlockaded = Object.values(state.fleets).some(
-        (fl) => fl.blockadingProvinceId === p.id && fl.owner !== faction.id && faction.relations[fl.owner]?.status === 'war'
-      );
+      if (p.siegedBy) {
+        const stillAtWar = faction.relations[p.siegedBy]?.status === 'war';
+        const besiegerPresent = Object.values(state.armies).some(
+          (a) => a.owner === p.siegedBy && (a.provinceId === p.id || p.adj.includes(a.provinceId))
+        );
+        if (!stillAtWar || !besiegerPresent) {
+          p.siegedBy = null;
+        }
+      }
+
+      const seaBlockaded = Object.values(state.fleets).some((fl) => {
+        if (fl.blockadingProvinceId !== p.id) return false;
+        const activeSea = fl.dockPortId && fl.dockSea ? fl.dockSea : fl.seaZoneId;
+        const valid =
+          fl.owner !== faction.id &&
+          !fl.dockPortId &&
+          faction.relations[fl.owner]?.status === 'war' &&
+          (fl.ships.galley || 0) + (fl.ships.warship || 0) > 0 &&
+          Boolean(SEA_ZONES[activeSea]?.ports.includes(p.id));
+        if (!valid) fl.blockadingProvinceId = null;
+        return valid;
+      });
 
       if (p.siegedBy || (seaBlockaded && p.hasPort)) {
         p.siegeTurns = Math.min(12, (p.siegeTurns || 0) + 1);
@@ -1636,12 +1862,16 @@ export function advanceCampaignTurn(state: CampaignState, settings: SettingsStat
     // Recruit troops & defend capital against threats
     const myArmies = Object.values(state.armies).filter((a) => a.owner === faction.id);
     if (myArmies.length > 0 && faction.gold >= 16 && myArmies[0].regiments.length < 12) {
-      const choice: UnitClass = isSteppe
+      const preferredChoice: UnitClass = isSteppe
         ? (Math.random() < 0.7 ? 'horse_archers' : 'light_cavalry')
         : isFeudal
           ? (Math.random() < 0.5 ? 'heavy_cavalry' : 'shield_infantry')
           : (Math.random() < 0.45 ? 'crossbowmen' : 'spearmen');
-      recruitRegiment(state, myArmies[0].id, choice);
+      const recRes = recruitRegiment(state, myArmies[0].id, preferredChoice);
+      if (!recRes.ok && (recRes.reason === 'messages.reqBuilding' || recRes.reason === 'messages.reqTech')) {
+        const fallback: UnitClass = isSteppe ? 'horse_archers' : 'spearmen';
+        recruitRegiment(state, myArmies[0].id, fallback);
+      }
     }
 
     // V10.1 Active AI: counterattack to liberate occupied homeland, form anti-player coalitions, and press weak borders

@@ -145,20 +145,24 @@ function createFlagCanvasTex(factionId: string, flagKey?: string | null): THREE.
 }
 
 function disposeObjectTree(obj: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
   obj.traverse((child) => {
-    const mesh = child as THREE.Mesh;
-    if (mesh.geometry && typeof mesh.geometry.dispose === 'function') {
-      mesh.geometry.dispose();
+    const anyChild = child as THREE.Mesh & THREE.Line;
+    if (anyChild.geometry && !anyChild.geometry.userData?.shared && typeof anyChild.geometry.dispose === 'function') {
+      geometries.add(anyChild.geometry);
     }
-    if (mesh.material) {
-      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    if (anyChild.material) {
+      const mats = Array.isArray(anyChild.material) ? anyChild.material : [anyChild.material];
       for (const m of mats) {
-        if (m && typeof m.dispose === 'function') {
-          m.dispose();
+        if (m && !m.userData?.shared && typeof m.dispose === 'function') {
+          materials.add(m);
         }
       }
     }
   });
+  for (const g of geometries) g.dispose();
+  for (const m of materials) m.dispose();
 }
 
 export class World3DEngine {
@@ -212,6 +216,7 @@ export class World3DEngine {
   private battleUnitRings = new Map<string, THREE.Mesh>();
   private battleUnitBars = new Map<string, { group: THREE.Group; hpFill: THREE.Mesh; morFill: THREE.Mesh }>();
   private battleOrderLinesGroup = new THREE.Group();
+  private battleOrderLinePool: THREE.Line[] = [];
   private battleOrderMarker: THREE.Mesh;
   private battleOrderMarkerTimer = 0;
   private battleProjMeshes: THREE.Mesh[] = [];
@@ -1452,7 +1457,47 @@ export class World3DEngine {
     const aliveIds = new Set<string>();
     const time = (performance.now() - this.startTs) * 0.001;
 
-    this.clearGroup(this.battleOrderLinesGroup);
+    // Reuse pooled THREE.Line objects instead of allocating/disposing geometry & materials every frame
+    let lineIdx = 0;
+    const ensureOrderLine = (points: THREE.Vector3[], colorHex: number, opacity: number) => {
+      let line = this.battleOrderLinePool[lineIdx];
+      if (!line) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(32 * 3), 3));
+        const mat = new THREE.LineBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity,
+        });
+        line = new THREE.Line(geo, mat);
+        line.frustumCulled = false;
+        this.battleOrderLinesGroup.add(line);
+        this.battleOrderLinePool.push(line);
+      }
+      const posAttr = line.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const needed = points.length;
+      if (needed > posAttr.count) {
+        const grown = new Float32Array(Math.max(needed, posAttr.count * 2) * 3);
+        const nextAttr = new THREE.BufferAttribute(grown, 3);
+        line.geometry.setAttribute('position', nextAttr);
+        for (let i = 0; i < needed; i++) {
+          nextAttr.setXYZ(i, points[i].x, points[i].y, points[i].z);
+        }
+        nextAttr.needsUpdate = true;
+      } else {
+        for (let i = 0; i < needed; i++) {
+          posAttr.setXYZ(i, points[i].x, points[i].y, points[i].z);
+        }
+        posAttr.needsUpdate = true;
+      }
+      line.geometry.setDrawRange(0, needed);
+      const mat = line.material as THREE.LineBasicMaterial;
+      mat.color.setHex(colorHex);
+      mat.opacity = opacity;
+      line.visible = true;
+      lineIdx += 1;
+    };
+
     for (const u of battle.units) {
       if (u.side !== 'attacker' || u.count <= 0) continue;
       // Show player-drawn multi-waypoint tactical plan arrows even in 3D view!
@@ -1461,30 +1506,24 @@ export class World3DEngine {
         for (const wp of u.plannedPath) {
           pts.push(new THREE.Vector3(wp.x, u.elevation + 0.38, wp.z));
         }
-        const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
-        const lineMat = new THREE.LineBasicMaterial({
-          color:
-            u.formation === 'tolgama' || u.order === 'flank'
-              ? 0xc9ae70
-              : u.order === 'attack' || u.order === 'charge' || u.order === 'siege_gate'
-                ? 0xc4584f
-                : 0x7da4cf,
-          transparent: true,
-          opacity: 0.78,
-        });
-        this.battleOrderLinesGroup.add(new THREE.Line(lineGeo, lineMat));
+        const colorHex =
+          u.formation === 'tolgama' || u.order === 'flank'
+            ? 0xc9ae70
+            : u.order === 'attack' || u.order === 'charge' || u.order === 'siege_gate'
+              ? 0xc4584f
+              : 0x7da4cf;
+        ensureOrderLine(pts, colorHex, 0.78);
       } else if (u.selected && Math.hypot(u.targetX - u.x, u.targetZ - u.z) > 1.2) {
-        const lineGeo = new THREE.BufferGeometry().setFromPoints([
+        const pts = [
           new THREE.Vector3(u.x, u.elevation + 0.35, u.z),
           new THREE.Vector3(u.targetX, u.elevation + 0.35, u.targetZ),
-        ]);
-        const lineMat = new THREE.LineBasicMaterial({
-          color: u.order === 'attack' || u.order === 'charge' || u.order === 'siege_gate' ? 0xc4584f : 0xc9ae70,
-          transparent: true,
-          opacity: 0.65,
-        });
-        this.battleOrderLinesGroup.add(new THREE.Line(lineGeo, lineMat));
+        ];
+        const colorHex = u.order === 'attack' || u.order === 'charge' || u.order === 'siege_gate' ? 0xc4584f : 0xc9ae70;
+        ensureOrderLine(pts, colorHex, 0.65);
       }
+    }
+    for (let i = lineIdx; i < this.battleOrderLinePool.length; i++) {
+      this.battleOrderLinePool[i].visible = false;
     }
 
     const useProxyLod = this.camDist > 168;
@@ -1629,15 +1668,18 @@ export class World3DEngine {
     for (const [id, mesh] of this.battleUnitMeshes.entries()) {
       if (!aliveIds.has(id)) {
         this.battleGroup.remove(mesh);
+        disposeObjectTree(mesh);
         this.battleUnitMeshes.delete(id);
         const r = this.battleUnitRings.get(id);
         if (r) {
           this.battleGroup.remove(r);
+          disposeObjectTree(r);
           this.battleUnitRings.delete(id);
         }
         const b = this.battleUnitBars.get(id);
         if (b) {
           this.battleGroup.remove(b.group);
+          disposeObjectTree(b.group);
           this.battleUnitBars.delete(id);
         }
       }
@@ -1690,21 +1732,64 @@ export class World3DEngine {
   }
 
   private clearBattleMeshes() {
-    for (const m of this.battleUnitMeshes.values()) this.battleGroup.remove(m);
+    for (const m of this.battleUnitMeshes.values()) {
+      this.battleGroup.remove(m);
+      disposeObjectTree(m);
+    }
     this.battleUnitMeshes.clear();
-    for (const r of this.battleUnitRings.values()) this.battleGroup.remove(r);
+    for (const r of this.battleUnitRings.values()) {
+      this.battleGroup.remove(r);
+      disposeObjectTree(r);
+    }
     this.battleUnitRings.clear();
-    for (const b of this.battleUnitBars.values()) this.battleGroup.remove(b.group);
+    for (const b of this.battleUnitBars.values()) {
+      this.battleGroup.remove(b.group);
+      disposeObjectTree(b.group);
+    }
     this.battleUnitBars.clear();
-    this.battleProjMeshes.forEach((m) => this.battleGroup.remove(m));
+    this.battleProjMeshes.forEach((m) => {
+      this.battleGroup.remove(m);
+      disposeObjectTree(m);
+    });
     this.battleProjMeshes = [];
-    this.battlePartMeshes.forEach((m) => this.battleGroup.remove(m));
+    this.battlePartMeshes.forEach((m) => {
+      this.battleGroup.remove(m);
+      disposeObjectTree(m);
+    });
     this.battlePartMeshes = [];
-    this.clearGroup(this.battleOrderLinesGroup);
+    for (const line of this.battleOrderLinePool) {
+      line.visible = false;
+    }
     this.battleOrderMarker.visible = false;
   }
 
-  private clearGroup(g: THREE.Group) {
+  private clearGroup(g: THREE.Group, dispose = true) {
+    if (dispose && g.children.length > 0) {
+      const geometries = new Set<THREE.BufferGeometry>();
+      const materials = new Set<THREE.Material>();
+      for (const child of g.children) {
+        child.traverse((node) => {
+          const anyNode = node as THREE.Mesh & THREE.Line;
+          if (anyNode.geometry && !anyNode.geometry.userData?.shared && typeof anyNode.geometry.dispose === 'function') {
+            geometries.add(anyNode.geometry);
+          }
+          if (anyNode.material) {
+            const mats = Array.isArray(anyNode.material) ? anyNode.material : [anyNode.material];
+            for (const m of mats) {
+              if (m && !m.userData?.shared && typeof m.dispose === 'function') {
+                materials.add(m);
+              }
+            }
+          }
+        });
+      }
+      while (g.children.length > 0) {
+        g.remove(g.children[0]);
+      }
+      for (const geo of geometries) geo.dispose();
+      for (const mat of materials) mat.dispose();
+      return;
+    }
     while (g.children.length > 0) {
       g.remove(g.children[0]);
     }
@@ -2141,6 +2226,7 @@ export class World3DEngine {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     disposeObjectTree(this.scene);
+    this.battleOrderLinePool = [];
     this.pmrem.dispose();
     this.renderer.dispose();
   }

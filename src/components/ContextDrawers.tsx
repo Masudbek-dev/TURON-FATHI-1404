@@ -12,13 +12,16 @@ import {
 import { getAllHistoricalFlags, getHistoricalFlag } from '../data/historicalFlags';
 import { getInternalProvincesForRegion } from '../data/internalProvinces';
 import {
+  formatControlRatioPercent,
   getAllowedFleetSeas,
   getArmyManpower,
+  getBlockadableProvinces,
   getCampaignObjectives,
   getEconomyBreakdown,
   getFactionProvinceCount,
   getFactionTotalManpower,
   getIntelligenceReport,
+  getRecruitRequirements,
   getWarScore,
 } from '../engine/campaignEngine';
 import { getDict } from '../i18n';
@@ -61,6 +64,9 @@ interface ContextDrawersProps {
   onBuildShip: (fleetId: string, ship: ShipClass) => void;
   onEmbarkArmy: (fleetId: string, armyId: string) => void;
   onDisembarkArmy: (fleetId: string, targetProvinceId: string) => void;
+  onInitiateSiege: (armyId: string, targetProvinceId: string) => void;
+  onLiftSiege: (provinceId: string) => void;
+  onSetBlockade: (fleetId: string, targetProvinceId: string | null) => void;
 }
 
 const BUILDINGS: BuildingType[] = [
@@ -100,6 +106,9 @@ export const ContextDrawers: React.FC<ContextDrawersProps> = ({
   onBuildShip,
   onEmbarkArmy,
   onDisembarkArmy,
+  onInitiateSiege,
+  onLiftSiege,
+  onSetBlockade,
 }) => {
   const [selectedFleetId, setSelectedFleetId] = useState<string>('fleet_timurid_caspian');
   const [govFocus, setGovFocus] = useState<'tax' | 'food' | 'defense' | 'order'>('tax');
@@ -322,10 +331,36 @@ export const ContextDrawers: React.FC<ContextDrawersProps> = ({
                       {dict.provincePanel.occupiedBy}: <strong>{campaign.factions[prov.occupiedBy]?.name || prov.occupiedBy}</strong>
                     </span>
                     <span>
-                      {dict.provincePanel.control} {Math.round((prov.controlRatio ?? 0.35) * 100)}%
+                      {dict.provincePanel.control} {formatControlRatioPercent(prov.controlRatio)}%
                       {(prov.occupiedInternalIds?.length ?? 0) > 0 ? ` (${prov.occupiedInternalIds!.length})` : ''}
                     </span>
                   </div>
+                )}
+                {prov.siegedBy && (
+                  <div className="px-2 py-1.5 bg-[#33271D] border border-[#C9AE70]/70 text-[10px] text-[#F5E6BC] flex items-center justify-between gap-2 tabular-nums">
+                    <span>
+                      {dict.provincePanel.underSiege}: <strong>{campaign.factions[prov.siegedBy]?.name || prov.siegedBy}</strong> (T{prov.siegeTurns || 0})
+                    </span>
+                    {prov.siegedBy === player.id && (
+                      <button
+                        type="button"
+                        onClick={() => onLiftSiege(prov.id)}
+                        className="px-1.5 py-0.5 text-[9.5px] bg-[#181B20] border border-[#C9AE70]/60 text-[#C9AE70]"
+                      >
+                        {dict.provincePanel.liftSiege}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {prov.owner !== player.id && army && army.owner === player.id && campaign.provinces[army.provinceId]?.adj.includes(prov.id) && prov.siegedBy !== player.id && (
+                  <button
+                    type="button"
+                    disabled={army.movementLeft <= 0}
+                    onClick={() => onInitiateSiege(army.id, prov.id)}
+                    className="w-full px-2 py-1 text-[10.5px] font-semibold bg-[#752E3A] hover:bg-[#8A3947] border border-[#A64A58] text-[#F0F2F5] disabled:opacity-35"
+                  >
+                    {dict.provincePanel.besiege} ({army.name})
+                  </button>
                 )}
                 <div className="grid grid-cols-3 gap-1.5 text-center tabular-nums text-[10.5px]">
                   <div className="bg-[#181B20] p-1.5">
@@ -537,8 +572,8 @@ export const ContextDrawers: React.FC<ContextDrawersProps> = ({
                 <div className="text-[10px] uppercase tracking-wider text-[#86909F]">{dict.dock.recruit}</div>
                 {RECRUITABLE_UNITS.map((u) => {
                   const def = UNIT_DEFS[u];
-                  const locked = def.reqTech && (player.techLevels[def.reqTech] || 0) < 1;
-                  const can = !locked && player.gold >= def.recruitGold && army.regiments.length < 18 && army.owner === player.id;
+                  const req = getRecruitRequirements(campaign, army.id, u);
+                  const can = req.ok && army.owner === player.id;
                   return (
                     <div key={u} className="flex items-center justify-between gap-2 px-2 py-1.5 bg-[#20242B] border border-[#323944]">
                       <div className="flex items-center gap-2 min-w-0">
@@ -546,8 +581,12 @@ export const ContextDrawers: React.FC<ContextDrawersProps> = ({
                         <div className="min-w-0">
                           <div className="font-medium text-[#F0F2F5] text-[11px] truncate">{dict.units[u]}</div>
                           <div className="text-[9.5px] text-[#86909F] tabular-nums">
-                            {def.recruitGold}g · A{def.attack}/D{def.defense} · {def.headcount}
-                            {locked ? ` · ${def.reqTech}` : ''}
+                            {req.effectiveCost}g
+                            {req.effectiveCost < def.recruitGold ? ` (-${def.recruitGold - req.effectiveCost}g)` : ''}
+                            {` · A${def.attack}/D${def.defense} · ${def.headcount}`}
+                            {req.experienceBonus > 0 ? ` · +${req.experienceBonus}XP` : ''}
+                            {req.requiredBuilding ? ` · ${dict.buildings[req.requiredBuilding]}` : ''}
+                            {req.requiredTech ? ` · ${req.requiredTech}` : ''}
                           </div>
                         </div>
                       </div>
@@ -803,6 +842,7 @@ export const ContextDrawers: React.FC<ContextDrawersProps> = ({
             {campaign.fleets[selectedFleetId] && (() => {
               const fl = campaign.fleets[selectedFleetId];
               const allowed = getAllowedFleetSeas(fl);
+              const blockadable = getBlockadableProvinces(campaign, fl.id);
               return (
                 <div className="p-2.5 bg-[#20242B] border border-[#323944] space-y-2">
                   {fl.dockSea === 'caspian' && (
@@ -823,6 +863,41 @@ export const ContextDrawers: React.FC<ContextDrawersProps> = ({
                       </button>
                     ))}
                   </div>
+                  {(fl.blockadingProvinceId || blockadable.length > 0) && (
+                    <div className="pt-2 border-t border-[#323944] space-y-1">
+                      <div className="text-[10px] uppercase tracking-wider text-[#C9AE70] font-semibold">{dict.naval.blockade}</div>
+                      {fl.blockadingProvinceId && (
+                        <div className="flex items-center justify-between gap-2 px-2 py-1 bg-[#33271D] border border-[#C9AE70]/60 text-[10px] text-[#F5E6BC]">
+                          <span>{dict.naval.blockading}: <strong>{campaign.provinces[fl.blockadingProvinceId]?.name || fl.blockadingProvinceId}</strong></span>
+                          <button
+                            type="button"
+                            onClick={() => onSetBlockade(fl.id, null)}
+                            className="px-1.5 py-0.5 bg-[#181B20] border border-[#C9AE70]/60 text-[#C9AE70]"
+                          >
+                            {dict.naval.liftBlockade}
+                          </button>
+                        </div>
+                      )}
+                      {blockadable.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {blockadable.map((pid) => {
+                            const active = fl.blockadingProvinceId === pid;
+                            return (
+                              <button
+                                key={pid}
+                                type="button"
+                                disabled={active}
+                                onClick={() => onSetBlockade(fl.id, pid)}
+                                className="px-2 py-1 text-[10px] bg-[#752E3A] border border-[#A64A58] text-[#F0F2F5] disabled:opacity-45"
+                              >
+                                {dict.naval.blockade}: {campaign.provinces[pid]?.name || pid}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <div className="pt-2 border-t border-[#323944] flex gap-1">
                     {(['galley', 'warship', 'transport'] as ShipClass[]).map((sc) => (
                       <button key={sc} onClick={() => onBuildShip(fl.id, sc)} className="flex-1 py-1 text-[10px] bg-[#C9AE70] text-[#14171C] font-semibold">
